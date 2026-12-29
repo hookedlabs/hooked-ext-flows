@@ -1,26 +1,12 @@
 /*
- * The extension's lifecycle (all optional). hooked calls start() when the extension is switched
- * on, stop() when it is switched off, updated or removed: stop() must undo what start() did
- * (timers, watchers, child processes). available() hides the extension where it cannot run.
+ * The Flows extension's lifecycle. The service adopts every running run once the driven sessions are
+ * back (`afterResume`: after the boot's resume, or at once when the extension starts later); a bare
+ * `npm run live` starts the engine lazily, for the runs it starts itself.
  */
-import { createStore } from './store.js';
-
-let timer = null;
+import { useFlowsContext, startFlowEngine, stopFlowEngine } from './flows.js';
 
 export default {
-  start(ctx) {
-    ctx.log('started');
-    // The count next to the page: how many notes there are.
-    ctx.setBadge?.({ count: createStore(ctx.hookedDir).read().length });
-    // Background work goes here. Keep it cheap: it runs inside hooked.
-    timer = setInterval(() => {}, 60_000);
-    timer.unref();
-  },
-  stop() {
-    clearInterval(timer);
-    timer = null;
-  },
-  available() {
-    return true;
-  },
+  start(ctx) { useFlowsContext(ctx); },
+  afterResume(ctx) { if (ctx.service) startFlowEngine({ adopt: true }); },
+  stop() { stopFlowEngine(); },
 };
